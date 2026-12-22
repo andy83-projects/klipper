@@ -399,9 +399,16 @@ class MCU_endstop:
                   return_dispatch_result=False):
         if dispatch_result is None:
             self._dispatch.wait_end(home_end_time)
-            dispatch_result = self._dispatch.stop()
-        self._home_cmd.send([self._oid, 0, 0, 0, 0, 0, 0, 0])
-        res = dispatch_result
+        if dispatch_result is None and not return_dispatch_result:
+            # Normal homing
+            self._home_cmd.send([self._oid, 0, 0, 0, 0, 0, 0, 0])
+            res = self._dispatch.stop()
+        else:
+            # Dispatch is shared with another endstop
+            if dispatch_result is None:
+                dispatch_result = self._dispatch.stop()
+            self._home_cmd.send([self._oid, 0, 0, 0, 0, 0, 0, 0])
+            res = dispatch_result
         if res >= MCU_trsync.REASON_COMMS_TIMEOUT:
             cmderr = self._mcu.get_printer().command_error
             raise cmderr("Communication timeout during homing")

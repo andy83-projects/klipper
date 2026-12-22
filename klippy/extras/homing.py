@@ -114,10 +114,18 @@ class HomingMove:
         shared_completion = None
         for mcu_endstop, name in self.endstops:
             rest_time = self._calc_endstop_rate(mcu_endstop, movepos, speed)
-            wait = mcu_endstop.home_start(print_time, ENDSTOP_SAMPLE_TIME,
-                                          ENDSTOP_SAMPLE_COUNT, rest_time,
-                                          triggered=triggered,
-                                          trigger_completion=shared_completion)
+            if shared_completion is None:
+                wait = mcu_endstop.home_start(print_time, ENDSTOP_SAMPLE_TIME,
+                                              ENDSTOP_SAMPLE_COUNT, rest_time,
+                                              triggered=triggered)
+            else:
+                # The probe has already started the shared dispatch.  Arm the
+                # safety endstop on it as a failsafe, so that either input
+                # stops the move.
+                wait = mcu_endstop.home_start(
+                    print_time, ENDSTOP_SAMPLE_TIME, ENDSTOP_SAMPLE_COUNT,
+                    rest_time, triggered=triggered,
+                    trigger_completion=shared_completion)
             if self.shared_endstop_dispatch:
                 shared_completion = wait
             endstop_triggers.append(wait)
@@ -163,8 +171,7 @@ class HomingMove:
             if not self.shared_endstop_dispatch:
                 if trigger_time > 0.:
                     trigger_times[name] = trigger_time
-                elif (check_triggered and error is None
-                      and name == self.stepper_endstop):
+                elif check_triggered and error is None:
                     error = "No trigger on %s after full movement" % (name,)
         if self.shared_endstop_dispatch:
             # Query all inputs after both endstop channels have been
