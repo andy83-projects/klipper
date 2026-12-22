@@ -657,8 +657,9 @@ class ProbeEndstopWrapper:
         toolhead.manual_move(curpos, params['lift_speed'])
         self._raise_probe()
         print_time = toolhead.get_last_move_time()
-        if (self.homing_helper.safety_endstop is not None
-                and self.homing_helper.safety_endstop.query_endstop(print_time)):
+        safety_endstop = self.homing_helper.safety_endstop
+        if (safety_endstop is not None
+                and safety_endstop.query_endstop(print_time)):
             raise gcmd.error(
                 "Safety endstop remained triggered after final recovery")
     def run_probe(self, gcmd):
